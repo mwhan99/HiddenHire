@@ -52,7 +52,7 @@ The workflow's last step, `supabase_sync.py`, copies the workbook into a Supabas
 
 HiddenHire tracks a curated list rather than the whole job market. The list was assembled in September 2026 and contains 50 New York-based, venture-backed companies sourced from StartupsGallery, TopStartups, and Y Combinator's company directory. Most are Series A or B and have 11–500 employees, across AI, fintech, health tech, and enterprise software.
 
-43 companies are collected each week: those hiring through Ashby, Greenhouse, or Lever. The other 7 are marked inactive in the `Active` column, 6 because they use job boards without a collector (Gem, Comeet, Dover). Together the active companies post about 1,200 open roles, and snapshots have been kept weekly since September 20, 2026.
+42 companies are collected each week: those hiring through Ashby, Greenhouse, or Lever. The other 8 are marked inactive in the `Active` column, 6 because they use job boards without a collector (Gem, Comeet, Dover) and one, Rutter, because its job board was taken down in December 2026. Together the active companies post about 1,200 open roles, and snapshots have been kept weekly since September 20, 2026.
 
 ## Data Quality Fixes
 

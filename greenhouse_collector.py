@@ -7,6 +7,8 @@ from urllib.parse import urlparse
 import pandas as pd
 import requests
 
+from job_boards import missing_board_errors
+
 FILE_PATH = "HiddenHire_Data.xlsx"
 EXCEL_CELL_LIMIT = 32767
 ILLEGAL_EXCEL_CHARS = re.compile("[\000-\010]|[\013-\014]|[\016-\037]")
@@ -97,6 +99,8 @@ greenhouse_companies = companies[
 
 snapshot_rows = []
 fetch_errors = []
+missing_boards = []
+boards_requested = 0
 
 # 3. Visit each Greenhouse company
 for _, company in greenhouse_companies.iterrows():
@@ -115,6 +119,10 @@ for _, company in greenhouse_companies.iterrows():
     try:
         # Responses with descriptions are larger, so allow more time.
         response = requests.get(url, timeout=60)
+        boards_requested += 1
+        if response.status_code == 404:
+            missing_boards.append(company_name)
+            continue
         response.raise_for_status()
 
         jobs = response.json().get("jobs") or []
@@ -146,6 +154,7 @@ for _, company in greenhouse_companies.iterrows():
     except Exception as e:
         fetch_errors.append(f"ERROR - {company_name}: {e}")
 
+fetch_errors += missing_board_errors(missing_boards, boards_requested, "Greenhouse")
 if fetch_errors:
     fail_without_saving(fetch_errors)
 
