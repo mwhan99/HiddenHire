@@ -45,7 +45,7 @@ Numbers below were checked against the data on Oct 22, 2026.
     there small, and keep `requirements.txt` limited to what Streamlit
     needs (the Supabase sync uses only packages already in it).
 - Run the tests before and after any Python change:
-  `pip install -r requirements-dev.txt` then `pytest` (52 tests today).
+  `pip install -r requirements-dev.txt` then `pytest` (56 tests today).
 - **The search scoring exists twice**, in Python and in TypeScript
   (`web/lib/scoring/`). After any change to `candidate_fit.py`,
   `hiring_momentum.py`, `pipeline.py`, or `explain_opportunity` in
@@ -116,6 +116,7 @@ Numbers below were checked against the data on Oct 22, 2026.
 | `ashby_collector.py` | Fetches every active Ashby company's jobs from `api.ashbyhq.com/posting-api/job-board/<slug>`. It then replaces today's Ashby rows in **Job_Snapshots**. |
 | `greenhouse_collector.py` | The same for Greenhouse (`boards-api.greenhouse.io/v1/boards/<slug>/jobs?content=true`). It turns the escaped HTML descriptions into plain text. |
 | `lever_collector.py` | The same for Lever (`api.lever.co/v0/postings/<slug>?mode=json`). It joins the intro, the bullet lists and the closing text into one description. |
+| `job_boards.py` | The shared rule for a job board that no longer exists (404): warn and skip, or stop the run when several are missing. |
 | `gem_collector.py` | An unfinished experiment for reading Gem job boards. It imports `bs4`, which is not in `requirements.txt`. **Nothing uses it.** |
 | `.github/workflows/weekly-data-update.yml` | Runs the collectors every Monday and commits the updated workbook (see section 2). |
 | `supabase_sync.py` | Copies the workbook into Supabase (migration step 3). It reuses the existing Python scoring code to add job labels and to precalculate Company Momentum and Market Insights for every snapshot date. `--dry-run` builds everything without sending. It reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the environment or `.env`. |
@@ -151,9 +152,10 @@ e.g. "AI / FinTech / SaaS"), `Location`, `Company_Size`, `Company_Stage`,
 - An **ATS** (applicant tracking system) is the service that hosts a
   company's job board. Of the 50 companies, 31 use Ashby, 11 Greenhouse,
   3 Gem, 2 Comeet, 2 Lever and 1 Dover.
-- **43 are Active**: the ones on Ashby, Greenhouse or Lever, which have a
-  collector. Among the active ones, Ashby has 30, because one Ashby
-  company is marked inactive.
+- **42 are Active**: the ones on Ashby, Greenhouse or Lever, which have a
+  collector. Among the active ones, Ashby has 29, because two Ashby
+  companies are marked inactive (Amigo, and Rutter, whose board was taken
+  down in December 2026).
 - Inactive companies are skipped by the collectors and hidden from every
   score.
 - The board "slug" comes from `ATS_Identifier`. If that is blank, the
@@ -197,7 +199,12 @@ e.g. "AI / FinTech / SaaS"), `Location`, `Company_Size`, `Company_Stage`,
    then `lever_collector.py`. Each one:
    - fetches every active company on its ATS;
    - **if any company fails to download, exits with an error and saves
-     nothing**, so a half-finished week never gets saved;
+     nothing**, so a half-finished week never gets saved. The exception is
+     a board that no longer exists (404): one or two per ATS are skipped
+     with a warning on the run page, while more than two, or every board
+     on that ATS, still stops the run (`job_boards.py`). A skipped company
+     looks like it closed all its jobs, so fix its `ATS_Identifier` or
+     set `Active` to FALSE soon;
    - otherwise deletes *today's* rows for its own ATS (so running twice
      in a day doesn't create duplicates), adds the fresh rows, and
      rewrites the Job_Snapshots sheet.
